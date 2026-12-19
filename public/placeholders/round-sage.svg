@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1500" width="1200" height="1500"><defs>
+<filter id="wool" x="0" y="0" width="100%" height="100%">
+  <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" seed="7" result="n"/>
+  <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.18 0" result="a"/>
+  <feComposite in="a" in2="SourceGraphic" operator="in" result="t"/>
+  <feBlend in="SourceGraphic" in2="t" mode="multiply"/>
+</filter></defs><rect width="1200" height="1500" fill="#e9e1d4"/><rect width="1200" height="1500" fill="#e9e1d4" filter="url(#wool)" opacity=".6"/>
+<g filter="url(#wool)"><circle cx="600" cy="750" r="460" fill="#f4efe6"/>
+<circle cx="600" cy="750" r="460" fill="none" stroke="#a3ad8f" stroke-width="60"/>
+<path d="M300 760 C 420 600, 560 900, 700 720 S 860 620, 900 760" stroke="#4f6b4a" stroke-width="40" fill="none" stroke-linecap="round"/>
+<circle cx="720" cy="560" r="70" fill="#c8a27e"/></g></svg>

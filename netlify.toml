@@ -1,0 +1,9 @@
+# Netlify configuration. Netlify detects Next.js and runs the server parts
+# (pages, server actions, API routes, webhooks) as Netlify Functions automatically.
+[build]
+  # Apply pending database migrations, then build the site.
+  # DIRECT_DATABASE_URL (the non-pooled connection string) is used for migrations when set.
+  command = "DATABASE_URL=${DIRECT_DATABASE_URL:-$DATABASE_URL} npx prisma migrate deploy && npm run build"
+
+[build.environment]
+  NODE_VERSION = "22"

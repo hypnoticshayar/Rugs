@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2400 1350" width="2400" height="1350"><defs>
+<filter id="wool" x="0" y="0" width="100%" height="100%">
+  <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" seed="7" result="n"/>
+  <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.18 0" result="a"/>
+  <feComposite in="a" in2="SourceGraphic" operator="in" result="t"/>
+  <feBlend in="SourceGraphic" in2="t" mode="multiply"/>
+</filter></defs><rect width="2400" height="1350" fill="#d9cdbb"/><rect width="2400" height="1350" fill="#d9cdbb" filter="url(#wool)"/>
+<rect y="0" width="2400" height="620" fill="#ebe3d6"/>
+<g filter="url(#wool)"><path d="M520 760 C 700 640, 1300 600, 1800 690 S 2150 980, 1900 1180 S 900 1300, 600 1200 S 340 880, 520 760Z" fill="#f4ece0"/>
+<path d="M800 840 C 1000 760, 1250 900, 1420 830 S 1700 780, 1760 900 C 1600 1060, 1200 1100, 900 1040 S 700 900, 800 840Z" fill="#c9734f"/>
+<path d="M1100 1000 C 1250 950, 1450 1060, 1650 980" stroke="#2b2724" stroke-width="20" fill="none" stroke-linecap="round"/>
+<circle cx="1560" cy="760" r="70" fill="#8a5a3c"/></g>
+<rect x="1880" y="240" width="300" height="380" fill="#cfc2ae"/><rect x="1910" y="270" width="240" height="320" fill="#e7dccb"/></svg>
