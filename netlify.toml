@@ -9,3 +9,6 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # The admin email is an identifier, not a secret; example addresses like it appear in
+  # third-party package docs and would trip Netlify's secrets scan.
+  SECRETS_SCAN_OMIT_KEYS = "ADMIN_EMAIL"
