@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getStoreSettings } from "@/lib/currency";
 import { NewsletterForm } from "@/components/store/newsletter-form";
+import { BrandLogo } from "@/components/brand-logo";
 
 const columns = [
   {
@@ -43,7 +44,10 @@ export async function SiteFooter() {
     <footer className="theme-deep mt-24">
       <div className="container-page grid gap-12 py-16 lg:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div className="max-w-sm">
-          <p className="font-display text-2xl tracking-[0.18em] uppercase">TrueTufted</p>
+          <div className="flex items-center gap-4">
+            <BrandLogo className="size-20" />
+            <p className="font-display text-2xl tracking-[0.18em] uppercase">TrueTufted</p>
+          </div>
           <p className="mt-3 text-sm text-muted-foreground">{footer.tagline ?? "Hand-tufted rugs made by artisans in India, shipped worldwide."}</p>
           <p className="eyebrow mt-8 mb-3">Join our journal</p>
           <p className="mb-3 text-sm text-muted-foreground">New collections, studio stories and early access to sales. No spam.</p>

@@ -19,7 +19,7 @@ function layout(title: string, body: string, preheader = ""): string {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.cream};padding:32px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid ${C.line}">
 <tr><td style="padding:28px 36px;border-bottom:1px solid ${C.line};text-align:center">
-<a href="${absoluteUrl("/")}" style="text-decoration:none;color:${C.ink};font-size:22px;letter-spacing:4px;text-transform:uppercase">TrueTuftedRugs</a>
+<a href="${absoluteUrl("/")}" style="text-decoration:none;color:${C.ink};font-size:22px;letter-spacing:4px;text-transform:uppercase"><img src="${absoluteUrl("/brand/logo-256.png")}" width="88" height="88" alt="TrueTuftedRugs" style="display:block;margin:0 auto 12px;border-radius:50%;border:0">TrueTuftedRugs</a>
 <div style="font-family:Arial,sans-serif;font-size:11px;letter-spacing:2px;color:${C.muted};margin-top:6px;text-transform:uppercase">Handcrafted in India</div>
 </td></tr>
 <tr><td style="padding:36px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:${C.ink}">${body}</td></tr>

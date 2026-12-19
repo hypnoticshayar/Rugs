@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Menu, Search, X } from "lucide-react";
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { BrandLogo } from "@/components/brand-logo";
 
 type NavCategory = { name: string; slug: string; children: { name: string; slug: string }[] };
 
@@ -19,7 +20,7 @@ export function MobileNav({ categories, signedIn }: { categories: NavCategory[];
       </SheetTrigger>
       <SheetContent side="left" className="w-[88vw] max-w-sm overflow-y-auto bg-background p-0">
         <SheetHeader className="border-b border-border p-6">
-          <SheetTitle className="font-display text-xl tracking-[0.18em] uppercase">TrueTufted</SheetTitle>
+          <SheetTitle className="flex items-center gap-3 font-display text-xl tracking-[0.18em] uppercase"><BrandLogo className="size-10" />TrueTufted</SheetTitle>
         </SheetHeader>
         <nav className="flex flex-col p-6 text-sm" aria-label="Mobile">
           {[

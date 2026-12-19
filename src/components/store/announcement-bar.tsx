@@ -19,7 +19,7 @@ export async function AnnouncementBar() {
   ].filter(Boolean) as { text: string; href: string | null }[];
   if (!messages.length) return null;
   return (
-    <div className="bg-brand text-white">
+    <div className="bg-brand-logo text-[#0b3b3c] font-medium">
       <div className="container-page flex min-h-9 flex-wrap items-center justify-center gap-x-8 gap-y-1 py-2 text-center text-[11px] tracking-[0.18em] uppercase">
         {messages.map((m) =>
           m.href ? (

@@ -6,6 +6,7 @@ import { getCurrencyContext } from "@/lib/currency";
 import { getCurrentUser, isStaff } from "@/lib/session";
 import { CurrencySwitcher } from "@/components/store/currency-switcher";
 import { MobileNav, SearchDialog } from "@/components/store/header-client";
+import { BrandLogo } from "@/components/brand-logo";
 
 export async function SiteHeader() {
   const [categories, count, ctx, user] = await Promise.all([getNavCategories(), getCartCount(), getCurrencyContext(), getCurrentUser()]);
@@ -14,9 +15,12 @@ export async function SiteHeader() {
     <header className="theme-deep sticky top-0 z-40 border-b border-border/70 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90">
       <div className="container-page flex h-16 items-center gap-4 lg:h-20">
         <MobileNav categories={nav} signedIn={Boolean(user)} />
-        <Link href="/" className="flex flex-col leading-none" aria-label="TrueTuftedRugs home">
-          <span className="font-display text-xl tracking-[0.18em] uppercase sm:text-2xl">TrueTufted</span>
-          <span className="text-[9px] tracking-[0.5em] text-muted-foreground uppercase">Rugs · Handmade</span>
+        <Link href="/" className="flex items-center gap-3" aria-label="TrueTuftedRugs home">
+          <BrandLogo priority className="size-11 lg:size-14" />
+          <span className="hidden flex-col leading-none sm:flex">
+            <span className="font-display text-xl tracking-[0.18em] uppercase lg:text-2xl">TrueTufted</span>
+            <span className="text-[9px] tracking-[0.5em] text-muted-foreground uppercase">Rugs · Handmade</span>
+          </span>
         </Link>
 
         <nav aria-label="Main" className="ml-10 hidden items-center gap-8 text-[13px] tracking-[0.12em] uppercase lg:flex">

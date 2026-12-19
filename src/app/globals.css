@@ -11,6 +11,7 @@
   --font-serif: var(--font-display);
   --color-brand: var(--brand);
   --color-brand-soft: var(--brand-soft);
+  --color-brand-logo: var(--brand-logo);
   --color-sand: var(--sand);
   --color-success: var(--success);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -74,11 +75,12 @@
   --input: #a3d0cb;
   --ring: #0b7470;
   --brand: #0b7470;
-  --brand-soft: #6fd0c9;
+  --brand-soft: #38a6b1;
+  --brand-logo: #38a6b1;
   --sand: #cdeae6;
   --success: #2f7a4f;
   --chart-1: #0b7470;
-  --chart-2: #6fd0c9;
+  --chart-2: #38a6b1;
   --chart-3: #2f7a4f;
   --chart-4: #34557d;
   --chart-5: #0b3b3c;
