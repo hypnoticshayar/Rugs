@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-const SERIES = "#a8532a"; // validated single-series colour against the card surface
-const GRID = "#ece4d8";
-const AXIS = "#8a8079";
+const SERIES = "#009088"; // validated single-series colour against the card surface
+const GRID = "#d3e9e6";
+const AXIS = "#5b7f7c";
 
 function money(v: number, currency: string, compact = false) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency, notation: compact ? "compact" : "standard", maximumFractionDigits: compact ? 1 : 2 }).format(v);
@@ -76,7 +76,7 @@ export function RevenueChart({ data, currency, title = "Net revenue" }: { data: 
                   ) : null
                 }
               />
-              <Area type="linear" dataKey="revenue" stroke={SERIES} strokeWidth={2} fill="url(#rev)" activeDot={{ r: 4, stroke: "#fffdf9", strokeWidth: 2 }} />
+              <Area type="linear" dataKey="revenue" stroke={SERIES} strokeWidth={2} fill="url(#rev)" activeDot={{ r: 4, stroke: "#f5fbfa", strokeWidth: 2 }} />
             </AreaChart>
           </ResponsiveContainer>
         </div>
@@ -110,7 +110,7 @@ export function BarList({ data, currency, title, valueLabel = "Revenue" }: { dat
             <BarChart data={rows} layout="vertical" margin={{ top: 0, right: 8, bottom: 0, left: 0 }} barCategoryGap={8}>
               <CartesianGrid horizontal={false} stroke={GRID} />
               <XAxis type="number" tickFormatter={(v) => (currency ? money(v, currency, true) : String(v))} tick={{ fontSize: 11, fill: AXIS }} axisLine={false} tickLine={false} />
-              <YAxis type="category" dataKey="name" width={150} tick={{ fontSize: 11, fill: "#5c544e" }} axisLine={false} tickLine={false} tickFormatter={(v: string) => (v.length > 22 ? `${v.slice(0, 21)}…` : v)} />
+              <YAxis type="category" dataKey="name" width={150} tick={{ fontSize: 11, fill: "#3d6361" }} axisLine={false} tickLine={false} tickFormatter={(v: string) => (v.length > 22 ? `${v.slice(0, 21)}…` : v)} />
               <Tooltip cursor={{ fill: "rgba(0,0,0,0.04)" }} content={({ active, payload }) => (active && payload?.length ? <TooltipBox title={String(payload[0].payload.name)} rows={[[valueLabel, fmt(Number(payload[0].payload.value))], ...(payload[0].payload.extra ? [["", String(payload[0].payload.extra)] as [string, string]] : [])]} /> : null)} />
               <Bar dataKey="value" fill={SERIES} radius={[0, 4, 4, 0]} maxBarSize={18} />
             </BarChart>

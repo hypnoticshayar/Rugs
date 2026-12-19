@@ -11,7 +11,7 @@ export async function SiteHeader() {
   const [categories, count, ctx, user] = await Promise.all([getNavCategories(), getCartCount(), getCurrencyContext(), getCurrentUser()]);
   const nav = categories.map((c) => ({ name: c.name, slug: c.slug, children: c.children.map((ch) => ({ name: ch.name, slug: ch.slug })) }));
   return (
-    <header className="sticky top-0 z-40 border-b border-border/70 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85">
+    <header className="theme-deep sticky top-0 z-40 border-b border-border/70 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90">
       <div className="container-page flex h-16 items-center gap-4 lg:h-20">
         <MobileNav categories={nav} signedIn={Boolean(user)} />
         <Link href="/" className="flex flex-col leading-none" aria-label="TrueTuftedRugs home">

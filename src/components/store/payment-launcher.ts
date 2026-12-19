@@ -39,7 +39,7 @@ export async function launchPayment(
     name: "TrueTuftedRugs",
     description: `Order ${launch.orderNumber}`,
     prefill: { name: launch.name, email: launch.email, contact: launch.phone ?? undefined },
-    theme: { color: "#2b2724" },
+    theme: { color: "#0b7470" },
     modal: { ondismiss: handlers.onDismiss },
     handler: async (response: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
       const res = await verifyRazorpayPayment({ orderNumber: ctx.orderNumber, token: ctx.token, ...response });

@@ -1,7 +1,7 @@
 /** Branded, table-based email templates (inline styles for client compatibility). */
 import { absoluteUrl } from "@/lib/utils";
 
-const C = { ink: "#2b2724", muted: "#7a716a", line: "#e7dfd3", cream: "#f7f3ec", accent: "#8a5a3c" };
+const C = { ink: "#0b3b3c", muted: "#4d6f6d", line: "#cfe6e3", cream: "#e6f4f2", accent: "#0b7470" };
 
 export function escapeHtml(value: string | null | undefined): string {
   return (value ?? "")
@@ -17,7 +17,7 @@ function layout(title: string, body: string, preheader = ""): string {
 <body style="margin:0;padding:0;background:${C.cream};font-family:Georgia,'Times New Roman',serif;color:${C.ink}">
 <span style="display:none;max-height:0;overflow:hidden">${escapeHtml(preheader)}</span>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.cream};padding:32px 12px"><tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fffdf9;border:1px solid ${C.line}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid ${C.line}">
 <tr><td style="padding:28px 36px;border-bottom:1px solid ${C.line};text-align:center">
 <a href="${absoluteUrl("/")}" style="text-decoration:none;color:${C.ink};font-size:22px;letter-spacing:4px;text-transform:uppercase">TrueTuftedRugs</a>
 <div style="font-family:Arial,sans-serif;font-size:11px;letter-spacing:2px;color:${C.muted};margin-top:6px;text-transform:uppercase">Handcrafted in India</div>
@@ -30,7 +30,7 @@ Questions? Simply reply to this email or visit <a href="${absoluteUrl("/contact"
 }
 
 function button(href: string, label: string): string {
-  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px 0"><tr><td style="background:${C.ink}">
+  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px 0"><tr><td style="background:${C.accent}">
 <a href="${href}" style="display:inline-block;padding:14px 28px;color:#fffdf9;text-decoration:none;font-size:13px;letter-spacing:2px;text-transform:uppercase">${escapeHtml(label)}</a></td></tr></table>`;
 }
 

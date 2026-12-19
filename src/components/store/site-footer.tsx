@@ -40,7 +40,7 @@ export async function SiteFooter() {
   const social = (settings.social ?? {}) as Record<string, string>;
   const footer = (settings.footer ?? {}) as { tagline?: string };
   return (
-    <footer className="mt-24 border-t border-border bg-secondary/50">
+    <footer className="theme-deep mt-24">
       <div className="container-page grid gap-12 py-16 lg:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div className="max-w-sm">
           <p className="font-display text-2xl tracking-[0.18em] uppercase">TrueTufted</p>
