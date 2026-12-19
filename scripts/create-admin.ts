@@ -25,8 +25,9 @@ async function main() {
     console.error("Usage: npm run admin:create -- --email you@example.com [--name \"Your Name\"]");
     process.exit(1);
   }
-  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not set");
-  const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
+  const connectionString = process.env.DATABASE_URL ?? process.env.NETLIFY_DATABASE_URL;
+  if (!connectionString) throw new Error("DATABASE_URL is not set");
+  const db = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
   try {
     const existing = await db.user.findUnique({ where: { email } });
     if (existing) {

@@ -8,8 +8,12 @@ const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
 ];
 
+// On Netlify, fall back to the site's own address (URL) when NEXT_PUBLIC_SITE_URL is not set.
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? process.env.URL;
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  ...(siteUrl && { env: { NEXT_PUBLIC_SITE_URL: siteUrl } }),
   turbopack: {
     rules: {
       "*.css": {

@@ -16,7 +16,7 @@ import { randomUUID } from "node:crypto";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { pages, faqs } from "./seed-content";
 
-const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
+const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: (process.env.DATABASE_URL ?? process.env.NETLIFY_DATABASE_URL)! }) });
 
 const img = (name: string) => `/placeholders/${name}.svg`;
 

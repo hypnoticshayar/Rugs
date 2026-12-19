@@ -1,9 +1,11 @@
 # Netlify configuration. Netlify detects Next.js and runs the server parts
 # (pages, server actions, API routes, webhooks) as Netlify Functions automatically.
 [build]
-  # Apply pending database migrations, then build the site.
-  # DIRECT_DATABASE_URL (the non-pooled connection string) is used for migrations when set.
-  command = "DATABASE_URL=${DIRECT_DATABASE_URL:-$DATABASE_URL} npx prisma migrate deploy && npm run build"
+  # 1. Apply database migrations (uses DIRECT_DATABASE_URL / NETLIFY_DATABASE_URL_UNPOOLED when set).
+  # 2. Seed: only creates what is missing (settings, shipping zones, pages, FAQs, the admin from
+  #    ADMIN_EMAIL/ADMIN_PASSWORD, and sample products unless SEED_SAMPLE_DATA=false). Never overwrites edits.
+  # 3. Build the site.
+  command = "npx prisma migrate deploy && SEED_SAMPLE_DATA=${SEED_SAMPLE_DATA:-true} npx prisma db seed && npm run build"
 
 [build.environment]
   NODE_VERSION = "22"
