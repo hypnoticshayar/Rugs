@@ -5,7 +5,7 @@
   # 2. Seed: only creates what is missing (settings, shipping zones, pages, FAQs, the admin from
   #    ADMIN_EMAIL/ADMIN_PASSWORD, and sample products unless SEED_SAMPLE_DATA=false). Never overwrites edits.
   # 3. Build the site.
-  command = "npx prisma migrate deploy && SEED_SAMPLE_DATA=${SEED_SAMPLE_DATA:-true} npx prisma db seed && npm run build"
+  command = "node scripts/check-deploy-env.mjs && npx prisma migrate deploy && SEED_SAMPLE_DATA=${SEED_SAMPLE_DATA:-true} npx prisma db seed && npm run build"
 
 [build.environment]
   NODE_VERSION = "22"
