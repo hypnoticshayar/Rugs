@@ -9,13 +9,51 @@ import type { ActionResult } from "@/lib/action";
 
 type Img = { id: string; url: string; alt: string | null; isPrimary: boolean };
 
-export async function uploadFiles(files: FileList | File[], kind: string) {
-  const fd = new FormData();
-  for (const f of Array.from(files)) fd.append("file", f);
-  const res = await fetch(`/api/upload?kind=${kind}`, { method: "POST", body: fd });
-  const json = (await res.json()) as { images?: { url: string; publicId: string | null; width: number | null; height: number | null }[]; error?: string };
-  if (!res.ok || !json.images) throw new Error(json.error ?? "Upload failed");
-  return json.images;
+export type UploadedImage = { url: string; publicId: string | null; width: number | null; height: number | null };
+
+/** Uploads stay under the hosting platform's request limit (Netlify functions accept ~6 MB). */
+const MAX_SEND_BYTES = 4 * 1024 * 1024;
+const MAX_EDGE_PX = 3000;
+
+/** Large photos (e.g. straight off a phone or camera) are scaled down in the browser before upload. */
+async function prepareImage(file: File): Promise<File> {
+  if (file.size <= MAX_SEND_BYTES || !/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, MAX_EDGE_PX / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    for (const quality of [0.9, 0.82, 0.72, 0.6]) {
+      const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", quality));
+      if (blob && blob.size <= MAX_SEND_BYTES) return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
+    }
+  } catch {
+    // Fall through: the server will report the size problem.
+  }
+  return file;
+}
+
+/** Uploads files one at a time (each request stays small) and returns them in order. */
+export async function uploadFiles(files: FileList | File[], kind: string, onProgress?: (done: number, total: number) => void) {
+  const list = Array.from(files);
+  const out: UploadedImage[] = [];
+  for (const [i, original] of list.entries()) {
+    const file = await prepareImage(original);
+    const fd = new FormData();
+    fd.append("file", file);
+    const res = await fetch(`/api/upload?kind=${kind}`, { method: "POST", body: fd });
+    const json = (await res.json().catch(() => ({}))) as { images?: UploadedImage[]; error?: string };
+    if (!res.ok || !json.images) {
+      const reason = res.status === 413 ? "file is too large" : (json.error ?? "upload failed");
+      throw new Error(`${original.name}: ${reason}`);
+    }
+    out.push(...json.images);
+    onProgress?.(i + 1, list.length);
+  }
+  return out;
 }
 
 export function ImageManager({ productId, images }: { productId: string; images: Img[] }) {

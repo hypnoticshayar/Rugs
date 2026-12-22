@@ -67,6 +67,8 @@ const productSchema = z.object({
   price: f.optMoney(),
   compareAtPrice: f.optMoney(),
   stock: f.optInt(0, 100000),
+  // Only on create: photos uploaded on the "New product" page, as JSON (display order).
+  images: z.string().max(40_000).optional(),
 });
 
 export async function saveProduct(fd: FormData): Promise<ActionResult<{ id?: string; redirect?: string }>> {
@@ -77,6 +79,14 @@ export async function saveProduct(fd: FormData): Promise<ActionResult<{ id?: str
     if (!d.id && !d.price) return { ok: false, error: "Enter a price for the first size/variant.", fieldErrors: { price: "Required" } };
     if (d.compareAtPrice && d.price && Number(d.compareAtPrice) <= Number(d.price)) {
       return { ok: false, error: "Compare-at price must be higher than the price.", fieldErrors: { compareAtPrice: "Must be higher than price" } };
+    }
+    let newImages: z.infer<typeof newImageInput>[] = [];
+    if (!d.id && d.images) {
+      let raw: unknown;
+      try { raw = JSON.parse(d.images); } catch { raw = null; }
+      const parsed = z.array(newImageInput).max(20).safeParse(raw);
+      if (!parsed.success) return { ok: false, error: "Some photos are invalid. Remove them and upload again." };
+      newImages = parsed.data;
     }
     const slug = await uniqueSlug(d.slug ?? d.title, d.id ?? undefined);
     const categoryIds = (await db.category.findMany({ where: { id: { in: d.categories } }, select: { id: true } })).map((c) => c.id);
@@ -130,6 +140,17 @@ export async function saveProduct(fd: FormData): Promise<ActionResult<{ id?: str
           publishedAt: d.status === "ACTIVE" ? new Date() : null,
           categories: { create: categoryIds.map((categoryId) => ({ categoryId })) },
           tags: { create: tags.map((name) => ({ name })) },
+          images: {
+            create: newImages.map((img, i) => ({
+              url: img.url,
+              publicId: img.publicId,
+              width: img.width,
+              height: img.height,
+              alt: img.alt || d.title,
+              sortOrder: i,
+              isPrimary: i === 0,
+            })),
+          },
           variants: {
             create: {
               sku: `${d.sku.toUpperCase()}-STD`,
@@ -305,6 +326,8 @@ const imageInput = z.object({
   width: z.number().int().nullable(),
   height: z.number().int().nullable(),
 });
+
+const newImageInput = imageInput.extend({ alt: z.string().max(200).optional() });
 
 export async function addProductImages(productId: string, images: unknown) {
   return guarded(async (user) => {

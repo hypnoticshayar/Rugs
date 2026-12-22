@@ -2,6 +2,7 @@ import { RUG_COLORS, RUG_MATERIALS, RUG_SHAPES, RUG_STYLES, ROOMS } from "@/lib/
 import { saveProduct } from "@/app/actions/admin/products";
 import { ActionForm } from "@/components/admin/action-form";
 import { Field, Panel, inputCls, textareaCls } from "@/components/admin/ui";
+import { NewProductPhotos } from "@/components/admin/new-product-photos";
 
 type ProductLike = {
   id: string; title: string; slug: string; sku: string; shortDescription: string | null; description: string; specifications: unknown;
@@ -41,6 +42,12 @@ export function ProductForm({
               <Field label="Specifications" hint="One per line, as “Label: value”." className="sm:col-span-2"><textarea name="specifications" rows={4} defaultValue={specs} className={textareaCls} /></Field>
             </div>
           </Panel>
+
+          {!product && (
+            <Panel title="Photos">
+              <NewProductPhotos />
+            </Panel>
+          )}
 
           {!product && (
             <Panel title="Price & first size">

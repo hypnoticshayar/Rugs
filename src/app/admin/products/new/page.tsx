@@ -16,7 +16,7 @@ export default async function NewProductPage() {
   return (
     <div>
       <Link href="/admin/products" className="text-sm text-muted-foreground hover:underline">← Products</Link>
-      <PageHeader title="New product" description="Create the product, then add photos and further sizes." />
+      <PageHeader title="New product" description="Add the details and photos. You can add more sizes after creating the product." />
       <ProductForm categories={categories} profiles={profiles} baseCurrency={settings.baseCurrency} />
     </div>
   );
