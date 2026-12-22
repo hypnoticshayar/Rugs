@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Gem, Globe2, HandHeart, Ruler, Sparkles, Star } from "lucide-react";
+import { ArrowRight, Gem, Globe2, HandHeart, Ruler } from "lucide-react";
 import { db } from "@/lib/db";
 import { getActiveDiscounts, cardPricing, productCardInclude, productsByFlag, publishedWhere } from "@/lib/catalog";
 import { getCurrencyContext, getStoreSettings } from "@/lib/currency";
@@ -7,10 +7,10 @@ import { toCardData } from "@/lib/card-data";
 import { getSavedProductIds } from "@/lib/wishlist";
 import { RugImage } from "@/components/store/rug-image";
 import { ProductGrid } from "@/components/store/product-grid";
-import { SectionHeading } from "@/components/store/section";
 import { Countdown } from "@/components/store/countdown";
 import { NewsletterForm } from "@/components/store/newsletter-form";
 import { COLOR_SWATCHES, ROOMS } from "@/lib/constants";
+import { cn } from "@/lib/utils";
 import type { Prisma } from "@/generated/prisma/client";
 
 export const dynamic = "force-dynamic";
@@ -42,9 +42,34 @@ const SHAPES: { name: string; svg: React.ReactNode }[] = [
   { name: "Animal Shape", svg: <path d="M22 48 C 14 48 14 36 24 36 C 24 24 40 22 42 32 C 48 22 64 26 62 38 C 70 40 68 52 60 52 L 26 52 C 24 52 22 50 22 48Z" /> },
 ];
 
+const CUSTOM_STEPS = ["Design & render", "Colours & yarn", "Approve artwork", "Hand-tufting", "Delivered"];
+
+/** Section heading: small eyebrow, clean sans title, optional "View all →" link on the right. */
+function Heading({ eyebrow, title, href, linkLabel = "View all", className }: { eyebrow?: string; title: string; href?: string; linkLabel?: string; className?: string }) {
+  return (
+    <div className={cn("mb-10 flex items-end justify-between gap-6", className)}>
+      <div>
+        {eyebrow && <p className="mb-2 text-[11px] font-medium tracking-[0.2em] text-muted-foreground uppercase">{eyebrow}</p>}
+        <h2 className="font-sans text-3xl font-semibold tracking-tight sm:text-[2.5rem]">{title}</h2>
+      </div>
+      {href && (
+        <Link href={href} className="group inline-flex shrink-0 items-center gap-1.5 text-sm text-foreground/80 hover:text-brand">
+          {linkLabel} <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+        </Link>
+      )}
+    </div>
+  );
+}
+
+function firstLine(text: string | null | undefined, max = 80) {
+  if (!text) return null;
+  const sentence = text.split(/(?<=[.!?])\s/)[0];
+  return sentence.length > max ? `${sentence.slice(0, max - 1).trimEnd()}…` : sentence;
+}
+
 export default async function HomePage() {
   const now = new Date();
-  const [settings, ctx, saved, hero, featuredCats, bestSellers, newArrivals, campaign, reviews, galleryImages, testimonials] = await Promise.all([
+  const [settings, ctx, saved, hero, styles, bestSellers, newArrivals, readyRaw, campaign, reviews, galleryImages, testimonials] = await Promise.all([
     getStoreSettings(),
     getCurrencyContext(),
     getSavedProductIds(),
@@ -52,9 +77,10 @@ export default async function HomePage() {
       where: { placement: "HERO", active: true, OR: [{ startsAt: null }, { startsAt: { lte: now } }], AND: [{ OR: [{ endsAt: null }, { endsAt: { gt: now } }] }] },
       orderBy: { sortOrder: "asc" },
     }),
-    db.category.findMany({ where: { featured: true, published: true, deletedAt: null }, orderBy: { sortOrder: "asc" }, take: 6 }),
+    db.category.findMany({ where: { published: true, deletedAt: null, parentId: null }, orderBy: [{ featured: "desc" }, { sortOrder: "asc" }], take: 8 }),
     productsByFlag("bestSeller", 4),
     productsByFlag("newArrival", 4),
+    db.product.findMany({ where: { ...publishedWhere, availability: "READY_TO_SHIP" }, orderBy: { salesCount: "desc" }, take: 4, include: productCardInclude }),
     db.saleCampaign.findFirst({
       where: { status: { in: ["ACTIVE", "SCHEDULED"] }, showOnHomepage: true, startsAt: { lte: now }, OR: [{ endsAt: null }, { endsAt: { gt: now } }] },
       orderBy: { startsAt: "desc" },
@@ -77,10 +103,12 @@ export default async function HomePage() {
   const home = (settings.homepage ?? {}) as HomepageConfig;
   const show = (key: keyof HomepageConfig) => home[key] !== false;
 
+  const discounts = await getActiveDiscounts();
+  const readyToShip = readyRaw.map((p) => ({ product: p, pricing: cardPricing(p, discounts) }));
+
   // Products included in the live campaign
   let saleItems: Awaited<ReturnType<typeof productsByFlag>> = [];
   if (campaign) {
-    const discounts = await getActiveDiscounts();
     const or: Prisma.ProductWhereInput[] = [];
     for (const d of campaign.discounts) {
       if (d.scope === "STOREWIDE") or.push({});
@@ -94,249 +122,229 @@ export default async function HomePage() {
   }
 
   const card = (items: typeof bestSellers) => items.map((i) => toCardData(i, ctx, saved));
-  const heroTitle = hero?.title ?? home.heroTitle ?? "Handcrafted Rugs. Timeless Spaces.";
-  const heroSubtitle = hero?.subtitle ?? home.heroSubtitle ?? "Hand-tufted in India from fine wool — shaped, carved and finished by hand.";
+  const heroTitle = hero?.title ?? home.heroTitle ?? "Handcrafted rugs. Timeless spaces.";
+  const heroSubtitle = hero?.subtitle ?? home.heroSubtitle ?? "Hand-tufted in India from fine wool — shaped, carved and finished by hand, then shipped to your door worldwide.";
 
   return (
     <>
-      {/* Hero */}
-      <section className="relative isolate overflow-hidden">
+      {/* Hero — full-bleed image, bold headline, two actions */}
+      <section className="relative isolate overflow-hidden bg-foreground">
         <div className="absolute inset-0 -z-10">
           <RugImage src={hero?.imageUrl ?? "/placeholders/hero.svg"} alt="" fill priority sizes="100vw" />
-          <div className="absolute inset-0 bg-gradient-to-r from-background/90 via-background/60 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0b3b3c]/90 via-[#0b3b3c]/55 to-[#0b3b3c]/10" />
         </div>
-        <div className="container-page flex min-h-[min(78vh,820px)] flex-col justify-center py-24">
-          <div className="max-w-xl animate-fade-up">
-            <p className="eyebrow mb-6">Hand-tufted in India · Shipped worldwide</p>
-            <h1 className="text-5xl leading-[1.02] sm:text-6xl lg:text-7xl">{heroTitle}</h1>
-            <p className="mt-6 max-w-md text-base leading-7 text-foreground/80">{heroSubtitle}</p>
+        <div className="container-page flex min-h-[min(72vh,760px)] flex-col justify-center py-24 text-white">
+          <div className="max-w-2xl animate-fade-up">
+            <p className="mb-5 text-[11px] font-medium tracking-[0.25em] text-white/80 uppercase">Hand-tufted in India · Shipped worldwide</p>
+            <h1 className="font-sans text-5xl leading-[0.98] font-bold tracking-tight uppercase sm:text-6xl lg:text-7xl">{heroTitle}</h1>
+            <p className="mt-6 max-w-lg text-base leading-7 text-white/85">{heroSubtitle}</p>
             <div className="mt-10 flex flex-wrap gap-3">
-              <Link href={hero?.ctaHref ?? "/shop"} className="inline-flex h-12 items-center bg-foreground px-8 text-xs tracking-[0.2em] text-background uppercase transition-colors hover:bg-brand">
-                {hero?.ctaLabel ?? "Shop Now"}
+              <Link href={hero?.ctaHref ?? "/shop"} className="inline-flex h-12 items-center rounded-sm bg-white px-7 text-sm font-medium text-[#0b3b3c] transition-colors hover:bg-brand-logo">
+                {hero?.ctaLabel ?? "Browse rugs"}
               </Link>
-              <Link href="#collections" className="inline-flex h-12 items-center border border-foreground px-8 text-xs tracking-[0.2em] uppercase transition-colors hover:bg-foreground hover:text-background">
-                Explore Collections
+              <Link href="/custom-rugs" className="inline-flex h-12 items-center rounded-sm border border-white/80 px-7 text-sm font-medium transition-colors hover:bg-white hover:text-[#0b3b3c]">
+                Design a custom rug
               </Link>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Featured collections */}
-      {featuredCats.length > 0 && (
-        <section id="collections" className="container-page scroll-mt-24 py-20 lg:py-28">
-          <SectionHeading eyebrow="Collections" title="Find your rug" href="/shop" linkLabel="Shop all rugs" />
-          <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3">
-            {featuredCats.map((c, i) => (
-              <Link key={c.id} href={`/collections/${c.slug}`} className={`group relative block overflow-hidden bg-muted ${i === 0 ? "row-span-2 aspect-[4/5] lg:aspect-auto" : "aspect-[4/3]"}`}>
-                <RugImage src={c.imageUrl} alt={c.name} fill sizes="(min-width:1024px) 33vw, 50vw" className="transition-transform duration-700 group-hover:scale-[1.04]" />
-                <div className="absolute inset-0 bg-gradient-to-t from-foreground/55 via-transparent to-transparent" />
-                <div className="absolute inset-x-5 bottom-5 text-background">
-                  <h3 className="text-2xl sm:text-3xl">{c.name}</h3>
-                  <span className="mt-1 inline-flex items-center gap-2 text-[11px] tracking-[0.2em] uppercase opacity-90">
-                    Discover <ArrowRight className="size-3" />
-                  </span>
+      {/* Why us — slim trust strip */}
+      {show("showWhy") && (
+        <section className="border-b border-border bg-card">
+          <div className="container-page grid grid-cols-2 gap-6 py-6 lg:grid-cols-4">
+            {(
+              [
+                [HandHeart, "Genuinely handmade", "Tufted & carved by artisans"],
+                [Gem, "Premium wool", "NZ & Indian wool, bamboo silk"],
+                [Ruler, "Custom sizes", "Made to your dimensions"],
+                [Globe2, "Worldwide delivery", "Tracked express shipping"],
+              ] as const
+            ).map(([Icon, title, text]) => (
+              <div key={title} className="flex items-center gap-3">
+                <Icon className="size-5 shrink-0 text-brand" strokeWidth={1.5} />
+                <div className="leading-tight">
+                  <p className="text-sm font-medium">{title}</p>
+                  <p className="text-xs text-muted-foreground">{text}</p>
                 </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Explore by style */}
+      {styles.length > 0 && (
+        <section id="collections" className="container-page scroll-mt-24 py-20 lg:py-24">
+          <Heading eyebrow="Start with a mood" title="Explore by style" href="/shop" linkLabel="Browse all rugs" />
+          <div className="grid grid-cols-2 gap-x-5 gap-y-10 sm:gap-x-8 lg:grid-cols-4">
+            {styles.map((c) => (
+              <Link key={c.id} href={`/collections/${c.slug}`} className="group block">
+                <div className="relative aspect-square overflow-hidden rounded-md bg-card">
+                  <div className="absolute inset-[12%] overflow-hidden shadow-sm transition-transform duration-500 group-hover:scale-[1.04]">
+                    <RugImage src={c.imageUrl} alt={c.name} fill sizes="(min-width:1024px) 25vw, 50vw" />
+                  </div>
+                </div>
+                <h3 className="mt-4 font-sans text-base font-semibold tracking-tight group-hover:text-brand">{c.name}</h3>
+                {firstLine(c.description) && <p className="mt-1 text-sm leading-5 text-muted-foreground">{firstLine(c.description)}</p>}
               </Link>
             ))}
+          </div>
+        </section>
+      )}
+
+      {/* Custom — split panel with process */}
+      {show("showCustom") && (
+        <section className="container-page py-8 lg:py-12">
+          <div className="grid overflow-hidden rounded-md border border-border bg-card lg:grid-cols-2">
+            <div className="relative min-h-80 lg:min-h-[480px]">
+              <RugImage src="/placeholders/geometric-mustard.svg" alt="Custom rug design illustration" fill sizes="(min-width:1024px) 50vw, 100vw" />
+            </div>
+            <div className="flex flex-col justify-center p-8 sm:p-12 lg:p-14">
+              <p className="mb-3 text-[11px] font-medium tracking-[0.2em] text-muted-foreground uppercase">Custom · Trade · Hospitality</p>
+              <h2 className="font-sans text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">Custom rugs for homes, studios and commercial spaces.</h2>
+              <p className="mt-5 max-w-lg text-[15px] leading-7 text-foreground/80">
+                Share a size, a colour story or a sketch. We prepare artwork and a quotation, and our artisans hand-tuft a one-of-a-kind rug — for homeowners, interior designers, architects and hotels.
+              </p>
+              <ol className="mt-8 grid grid-cols-3 gap-x-4 gap-y-5 border-t border-border pt-6 sm:grid-cols-5">
+                {CUSTOM_STEPS.map((step, i) => (
+                  <li key={step}>
+                    <span className="block text-xs font-semibold text-brand">0{i + 1}</span>
+                    <span className="mt-1 block text-xs leading-4 text-foreground/80">{step}</span>
+                  </li>
+                ))}
+              </ol>
+              <Link href="/custom-rugs" className="mt-9 inline-flex h-11 w-fit items-center rounded-sm bg-foreground px-6 text-sm font-medium text-background transition-colors hover:bg-brand">
+                Start a custom project
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Ready to ship */}
+      {readyToShip.length > 0 && (
+        <section className="container-page py-20">
+          <Heading eyebrow="Ready now · ships in days" title="Ready to ship" href="/shop?availability=ready" />
+          <ProductGrid items={card(readyToShip)} />
+        </section>
+      )}
+
+      {/* Limited-time sale */}
+      {show("showSale") && campaign && (
+        <section className="container-page py-6">
+          <div className="theme-deep grid gap-10 rounded-md p-8 sm:p-12 lg:grid-cols-[1fr_2fr] lg:items-center">
+            <div>
+              <p className="text-[11px] font-medium tracking-[0.2em] text-brand uppercase">Limited time</p>
+              <h2 className="mt-3 font-sans text-3xl font-semibold tracking-tight sm:text-4xl">{campaign.headline ?? campaign.name}</h2>
+              {campaign.description && <p className="mt-4 max-w-sm text-sm leading-6 text-muted-foreground">{campaign.description}</p>}
+              {campaign.showCountdown && campaign.endsAt && <Countdown endsAt={campaign.endsAt.toISOString()} className="mt-8" />}
+              <Link href={`/sale/${campaign.slug}`} className="mt-8 inline-flex h-11 items-center rounded-sm bg-brand-logo px-6 text-sm font-medium text-[#0b3b3c] transition-colors hover:bg-white">
+                Shop the sale
+              </Link>
+            </div>
+            {saleItems.length > 0 && <ProductGrid items={card(saleItems)} className="md:grid-cols-2 xl:grid-cols-4" />}
           </div>
         </section>
       )}
 
       {/* Best sellers */}
       {bestSellers.length > 0 && (
-        <section className="container-page py-12">
-          <SectionHeading eyebrow="Most loved" title="Best sellers" href="/shop?sort=best" />
+        <section className="container-page py-20">
+          <Heading eyebrow="Most loved" title="Best sellers" href="/shop?sort=best" />
           <ProductGrid items={card(bestSellers)} />
         </section>
       )}
 
-      {/* Limited-time sale */}
-      {show("showSale") && campaign && (
-        <section className="my-20 bg-foreground text-background">
-          <div className="container-page grid gap-12 py-20 lg:grid-cols-[1fr_2fr] lg:items-center">
+      {/* Craft — values band */}
+      {show("showCraft") && (
+        <section className="container-page py-6">
+          <div className="grid gap-8 rounded-md bg-secondary/70 p-8 sm:p-12 lg:grid-cols-2 lg:items-center">
             <div>
-              <p className="text-[11px] tracking-[0.25em] uppercase opacity-70">Limited time</p>
-              <h2 className="mt-4 text-4xl sm:text-5xl">{campaign.headline ?? campaign.name}</h2>
-              {campaign.description && <p className="mt-4 max-w-sm text-sm leading-6 opacity-80">{campaign.description}</p>}
-              {campaign.showCountdown && campaign.endsAt && <Countdown endsAt={campaign.endsAt.toISOString()} className="mt-8" />}
-              <Link href={`/sale/${campaign.slug}`} className="mt-10 inline-flex h-12 items-center border border-background px-8 text-xs tracking-[0.2em] uppercase transition-colors hover:bg-background hover:text-foreground">
-                Shop the sale
+              <p className="mb-3 text-[11px] font-medium tracking-[0.2em] text-muted-foreground uppercase">Made slowly, by hand</p>
+              <h2 className="font-sans text-3xl leading-tight font-semibold tracking-tight sm:text-[2.1rem]">Every rug is tufted, carved and finished by skilled artisans.</h2>
+            </div>
+            <div>
+              <p className="text-[15px] leading-7 text-foreground/80">
+                Drawn full-scale on cloth, tufted yarn by yarn, sheared and hand-carved along every contour, then washed, inspected and hand-bound before it ships. No machines, no shortcuts.
+              </p>
+              <Link href="/craftsmanship" className="group mt-5 inline-flex items-center gap-1.5 text-sm font-medium hover:text-brand">
+                Read about our craft <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
               </Link>
             </div>
-            {saleItems.length > 0 && (
-              <div className="[&_a]:text-background [&_p]:text-background/70 [&_.text-brand]:text-brand-soft">
-                <ProductGrid items={card(saleItems)} className="md:grid-cols-2 xl:grid-cols-4" />
-              </div>
-            )}
           </div>
         </section>
       )}
 
       {/* New arrivals */}
       {newArrivals.length > 0 && (
-        <section className="container-page py-12">
-          <SectionHeading eyebrow="Just off the frame" title="New arrivals" href="/shop?sort=newest" />
+        <section className="container-page py-20">
+          <Heading eyebrow="Just off the frame" title="New arrivals" href="/shop?sort=newest" />
           <ProductGrid items={card(newArrivals)} />
         </section>
       )}
 
-      {/* Shop by shape */}
-      {show("showShapes") && (
-        <section className="container-page py-20">
-          <SectionHeading eyebrow="Browse" title="Shop by shape" align="center" />
-          <div className="grid grid-cols-3 gap-4 sm:grid-cols-6">
-            {SHAPES.map((s) => (
-              <Link key={s.name} href={`/shop?shape=${encodeURIComponent(s.name)}`} className="group flex flex-col items-center gap-3 border border-border bg-card py-8 transition-colors hover:border-foreground">
-                <svg viewBox="0 0 80 80" className="size-14 fill-sand stroke-foreground/60 transition-colors group-hover:fill-brand-soft" strokeWidth="1.2" aria-hidden>
-                  {s.svg}
-                </svg>
-                <span className="text-xs tracking-[0.15em] uppercase">{s.name}</span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Shop by colour & room */}
-      {(show("showColors") || show("showRooms")) && (
-        <section className="container-page grid gap-16 py-12 lg:grid-cols-2">
-          {show("showColors") && (
-            <div>
-              <SectionHeading eyebrow="Palette" title="Shop by colour" className="mb-8" />
-              <div className="flex flex-wrap gap-4">
-                {Object.entries(COLOR_SWATCHES).map(([name, swatch]) => (
-                  <Link key={name} href={`/shop?color=${encodeURIComponent(name)}`} className="group flex w-16 flex-col items-center gap-2 text-center">
-                    <span className="size-12 rounded-full border border-border ring-offset-2 ring-offset-background transition group-hover:ring-1 group-hover:ring-foreground" style={{ background: swatch }} />
-                    <span className="text-[11px] text-muted-foreground group-hover:text-foreground">{name}</span>
-                  </Link>
-                ))}
-              </div>
-            </div>
-          )}
-          {show("showRooms") && (
-            <div>
-              <SectionHeading eyebrow="Spaces" title="Shop by room" className="mb-8" />
-              <div className="grid grid-cols-2 gap-3">
-                {ROOMS.map((room) => (
-                  <Link key={room} href={`/shop?room=${encodeURIComponent(room)}`} className="flex items-center justify-between border-b border-border py-3 text-sm hover:text-brand">
-                    {room} <ArrowRight className="size-3.5" />
-                  </Link>
-                ))}
-              </div>
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* Custom rug */}
-      {show("showCustom") && (
-        <section className="container-page py-20">
-          <div className="grid overflow-hidden border border-border bg-card lg:grid-cols-2">
-            <div className="relative min-h-80">
-              <RugImage src="/placeholders/geometric-mustard.svg" alt="Custom rug design illustration" fill sizes="(min-width:1024px) 50vw, 100vw" />
-            </div>
-            <div className="flex flex-col justify-center p-10 lg:p-16">
-              <p className="eyebrow mb-4">Made for you</p>
-              <h2 className="text-4xl">Your design, your size, hand-tufted</h2>
-              <p className="mt-5 text-[15px] leading-7 text-foreground/80">
-                Share a size, a colour story or a sketch. Our design team will prepare artwork and a quotation, and our artisans will tuft a one-of-a-kind rug for your space.
-              </p>
-              <ul className="mt-6 space-y-2 text-sm text-foreground/80">
-                {["Any size or shape", "Custom colour matching", "Logo & personalised rugs", "Free design consultation"].map((t) => (
-                  <li key={t} className="flex items-center gap-3"><Sparkles className="size-3.5 text-brand" /> {t}</li>
-                ))}
-              </ul>
-              <Link href="/custom-rugs" className="mt-10 inline-flex h-12 w-fit items-center bg-foreground px-8 text-xs tracking-[0.2em] text-background uppercase hover:bg-brand">
-                Request a custom rug
-              </Link>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* Craftsmanship */}
-      {show("showCraft") && (
-        <section className="bg-secondary/60 py-24">
-          <div className="container-page">
-            <SectionHeading eyebrow="Our craft" title="Made slowly, by hand" href="/craftsmanship" linkLabel="Read more" />
-            <ol className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
-              {[
-                ["Design", "Each design is drawn full-scale onto cotton cloth stretched on a frame."],
-                ["Tufting", "Artisans punch wool through the cloth, yarn by yarn, colour by colour."],
-                ["Carving", "The pile is sheared, then hand-carved along every contour for depth."],
-                ["Finishing", "Washed, sun-dried, inspected and hand-bound before it ships."],
-              ].map(([title, text], i) => (
-                <li key={title} className="border-t border-foreground/20 pt-6">
-                  <span className="font-display text-4xl text-brand">0{i + 1}</span>
-                  <h3 className="mt-3 text-2xl">{title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-foreground/75">{text}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-      )}
-
-      {/* Heritage */}
-      {show("showHeritage") && (
-        <section className="container-page grid gap-12 py-24 lg:grid-cols-2 lg:items-center">
-          <div className="relative aspect-[5/4] bg-muted">
-            <RugImage src="/placeholders/irregular-ivory.svg" alt="Illustration of a hand-tufted rug" fill sizes="(min-width:1024px) 50vw, 100vw" />
-          </div>
-          <div className="max-w-lg">
-            <p className="eyebrow mb-4">Our story</p>
-            <h2 className="text-4xl">{home.heritageTitle ?? "A family craft, carried forward"}</h2>
-            <p className="mt-6 text-[15px] leading-7 text-foreground/80">
-              {home.heritageBody ??
-                "TrueTuftedRugs began in a small workshop in India, where our family has worked alongside skilled artisans for years. Every rug still passes through the same careful hands."}
-            </p>
-            <Link href="/about" className="mt-8 inline-flex border-b border-foreground pb-0.5 text-xs tracking-[0.2em] uppercase hover:text-brand">
-              About us
-            </Link>
-          </div>
-        </section>
-      )}
-
-      {/* Why choose us */}
-      {show("showWhy") && (
-        <section className="border-y border-border">
-          <div className="container-page grid gap-10 py-16 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              [HandHeart, "Genuinely handmade", "Tufted and carved by artisans — never machine-made."],
-              [Gem, "Premium wool", "Dense New Zealand and Indian wool, bamboo silk accents."],
-              [Ruler, "Custom sizes", "Many designs can be made to your exact dimensions."],
-              [Globe2, "Worldwide delivery", "Tracked express shipping to most countries."],
-            ].map(([Icon, title, text]) => {
-              const I = Icon as typeof HandHeart;
-              return (
-                <div key={title as string} className="flex gap-4">
-                  <I className="mt-1 size-5 shrink-0 text-brand" strokeWidth={1.5} />
-                  <div>
-                    <h3 className="font-display text-xl">{title as string}</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">{text as string}</p>
-                  </div>
+      {/* Shop by shape, colour & room */}
+      {(show("showShapes") || show("showColors") || show("showRooms")) && (
+        <section className="border-t border-border bg-card/60">
+          <div className="container-page grid gap-14 py-20 lg:grid-cols-3">
+            {show("showShapes") && (
+              <div>
+                <Heading eyebrow="Browse" title="By shape" className="mb-6" />
+                <div className="grid grid-cols-3 gap-3">
+                  {SHAPES.map((s) => (
+                    <Link key={s.name} href={`/shop?shape=${encodeURIComponent(s.name)}`} className="group flex flex-col items-center gap-2 rounded-md border border-border bg-background py-4 transition-colors hover:border-brand">
+                      <svg viewBox="0 0 80 80" className="size-10 fill-secondary stroke-foreground/60 transition-colors group-hover:fill-brand-logo" strokeWidth="1.2" aria-hidden>
+                        {s.svg}
+                      </svg>
+                      <span className="text-[11px] text-foreground/80">{s.name}</span>
+                    </Link>
+                  ))}
                 </div>
-              );
-            })}
+              </div>
+            )}
+            {show("showColors") && (
+              <div>
+                <Heading eyebrow="Palette" title="By colour" className="mb-6" />
+                <div className="flex flex-wrap gap-3">
+                  {Object.entries(COLOR_SWATCHES).map(([name, swatch]) => (
+                    <Link key={name} href={`/shop?color=${encodeURIComponent(name)}`} className="group flex w-14 flex-col items-center gap-1.5 text-center">
+                      <span className="size-10 rounded-full border border-border ring-offset-2 ring-offset-background transition group-hover:ring-1 group-hover:ring-foreground" style={{ background: swatch }} />
+                      <span className="text-[11px] text-muted-foreground group-hover:text-foreground">{name}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+            {show("showRooms") && (
+              <div>
+                <Heading eyebrow="Spaces" title="By room" className="mb-6" />
+                <div className="grid grid-cols-2 gap-x-6">
+                  {ROOMS.map((room) => (
+                    <Link key={room} href={`/shop?room=${encodeURIComponent(room)}`} className="flex items-center justify-between border-b border-border py-3 text-sm hover:text-brand">
+                      {room} <ArrowRight className="size-3.5" />
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </section>
       )}
 
-      {/* Reviews — only real, approved reviews */}
+      {/* Reviews — only real, approved reviews and staff-entered testimonials */}
       {show("showReviews") && kindWords.length > 0 && (
-        <section className="container-page py-24">
-          <SectionHeading eyebrow="Kind words" title="From our customers" align="center" />
-          <div className="grid gap-8 md:grid-cols-3">
+        <section className="container-page py-20">
+          <Heading eyebrow="Kind words" title="What our customers say" />
+          <div className="grid gap-10 md:grid-cols-3">
             {kindWords.map((r) => (
-              <figure key={r.id} className="flex flex-col border border-border bg-card p-8">
-                <div className="flex gap-0.5 text-brand" aria-label={`${r.rating} out of 5 stars`}>
-                  {Array.from({ length: r.rating }).map((_, i) => <Star key={i} className="size-4 fill-current" />)}
-                </div>
-                <blockquote className="mt-4 flex-1 font-display text-xl leading-snug">“{r.body.length > 220 ? `${r.body.slice(0, 220)}…` : r.body}”</blockquote>
-                <figcaption className="mt-6 text-xs text-muted-foreground">
-                  {r.author}
-                  {r.product && <> · <Link href={`/products/${r.product.slug}`} className="underline">{r.product.title}</Link></>}
+              <figure key={r.id} className="border-l-2 border-brand-logo pl-6">
+                <p className="sr-only">{r.rating} out of 5 stars</p>
+                <blockquote className="text-[15px] leading-7 text-foreground/85">“{r.body.length > 240 ? `${r.body.slice(0, 240)}…` : r.body}”</blockquote>
+                <figcaption className="mt-4 text-xs text-muted-foreground">
+                  <span className="font-medium text-foreground">{r.author}</span>
+                  {r.product && <> · <Link href={`/products/${r.product.slug}`} className="underline underline-offset-2">{r.product.title}</Link></>}
                   {r.verified && " · Verified purchase"}
                 </figcaption>
               </figure>
@@ -347,21 +355,16 @@ export default async function HomePage() {
 
       {/* Gallery */}
       {show("showGallery") && galleryImages.length >= 3 && (
-        <section className="py-16">
-          <div className="container-page mb-8 flex items-end justify-between">
-            <div>
-              <p className="eyebrow mb-3">@truetuftedrugs</p>
-              <h2 className="text-3xl sm:text-4xl">In beautiful homes</h2>
-            </div>
-            {(settings.social as Record<string, string>)?.instagram && (
-              <a href={(settings.social as Record<string, string>).instagram} target="_blank" rel="noopener noreferrer" className="border-b border-foreground pb-0.5 text-xs tracking-[0.18em] uppercase">
-                Follow on Instagram
-              </a>
-            )}
-          </div>
-          <div className="grid grid-cols-3 gap-1 sm:grid-cols-6">
+        <section className="container-page py-12">
+          <Heading
+            eyebrow="@truetuftedrugs"
+            title="In beautiful homes"
+            href={(settings.social as Record<string, string>)?.instagram || undefined}
+            linkLabel="Follow on Instagram"
+          />
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
             {galleryImages.map((img) => (
-              <Link key={img.id} href={`/products/${img.product.slug}`} className="group relative aspect-square overflow-hidden bg-muted">
+              <Link key={img.id} href={`/products/${img.product.slug}`} className="group relative aspect-square overflow-hidden rounded-md bg-muted">
                 <RugImage src={img.url} alt={img.alt ?? img.product.title} fill sizes="(min-width:640px) 16vw, 33vw" className="transition-transform duration-700 group-hover:scale-105" />
               </Link>
             ))}
@@ -369,16 +372,34 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* Newsletter */}
-      {show("showNewsletter") && (
+      {/* Our story + newsletter */}
+      {(show("showHeritage") || show("showNewsletter")) && (
         <section className="container-page py-20">
-          <div className="mx-auto max-w-xl text-center">
-            <p className="eyebrow mb-4">The journal</p>
-            <h2 className="text-4xl">Be first to see new rugs</h2>
-            <p className="mt-4 text-sm text-muted-foreground">New collections, artisan stories and early access to sales — a few times a month.</p>
-            <div className="mt-8">
-              <NewsletterForm source="homepage" />
-            </div>
+          <div className="grid gap-12 rounded-md border border-border bg-card p-8 sm:p-12 lg:grid-cols-2">
+            {show("showHeritage") && (
+              <div>
+                <p className="mb-3 text-[11px] font-medium tracking-[0.2em] text-muted-foreground uppercase">Our story</p>
+                <h2 className="font-sans text-2xl font-semibold tracking-tight sm:text-3xl">{home.heritageTitle ?? "A family craft, carried forward"}</h2>
+                <p className="mt-4 text-[15px] leading-7 text-foreground/80">
+                  {home.heritageBody ??
+                    "TrueTuftedRugs began in a small workshop in India, where our family has worked alongside skilled artisans for years. Every rug still passes through the same careful hands."}
+                </p>
+                <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+                  <Link href="/about" className="group inline-flex items-center gap-1.5 font-medium hover:text-brand">About us <ArrowRight className="size-3.5" /></Link>
+                  {settings.supportEmail && <a href={`mailto:${settings.supportEmail}`} className="text-foreground/80 hover:text-brand">{settings.supportEmail}</a>}
+                </div>
+              </div>
+            )}
+            {show("showNewsletter") && (
+              <div className={cn(show("showHeritage") && "lg:border-l lg:border-border lg:pl-12")}>
+                <p className="mb-3 text-[11px] font-medium tracking-[0.2em] text-muted-foreground uppercase">The journal</p>
+                <h2 className="font-sans text-2xl font-semibold tracking-tight sm:text-3xl">Be first to see new rugs</h2>
+                <p className="mt-4 text-sm text-muted-foreground">New collections, artisan stories and early access to sales — a few times a month.</p>
+                <div className="mt-6">
+                  <NewsletterForm source="homepage" />
+                </div>
+              </div>
+            )}
           </div>
         </section>
       )}
