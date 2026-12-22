@@ -171,7 +171,13 @@
   to { opacity: 1; transform: translateY(0); }
 }
 .animate-fade-up { animation: fade-up 0.7s ease-out both; }
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.animate-marquee { animation: marquee 40s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-up { animation: none; }
+  .animate-marquee { animation: none; }
   * { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
 }

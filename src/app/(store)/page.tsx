@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Gem, Globe2, HandHeart, Ruler } from "lucide-react";
+import { ArrowRight, Gem, Globe2, Hand, Leaf, Palette, Ruler, type LucideIcon } from "lucide-react";
 import { db } from "@/lib/db";
 import { getActiveDiscounts, cardPricing, productCardInclude, productsByFlag, publishedWhere } from "@/lib/catalog";
 import { getCurrencyContext, getStoreSettings } from "@/lib/currency";
@@ -40,6 +40,15 @@ const SHAPES: { name: string; svg: React.ReactNode }[] = [
   { name: "Irregular", svg: <path d="M20 34 C 22 18, 48 14, 58 24 S 66 50, 54 60 S 22 66, 18 52 S 18 40, 20 34Z" /> },
   { name: "Square", svg: <rect x="18" y="18" width="44" height="44" /> },
   { name: "Animal Shape", svg: <path d="M22 48 C 14 48 14 36 24 36 C 24 24 40 22 42 32 C 48 22 64 26 62 38 C 70 40 68 52 60 52 L 26 52 C 24 52 22 50 22 48Z" /> },
+];
+
+const MARQUEE: [LucideIcon, string][] = [
+  [Hand, "100% Handmade"],
+  [Leaf, "Natural wool"],
+  [Gem, "Hand-carved detail"],
+  [Ruler, "Custom sizes"],
+  [Palette, "Custom colours"],
+  [Globe2, "Worldwide shipping"],
 ];
 
 const CUSTOM_STEPS = ["Design & render", "Colours & yarn", "Approve artwork", "Hand-tufting", "Delivered"];
@@ -150,25 +159,19 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Why us — slim trust strip */}
+      {/* Why us — scrolling marquee band under the hero */}
       {show("showWhy") && (
-        <section className="border-b border-border bg-card">
-          <div className="container-page grid grid-cols-2 gap-6 py-6 lg:grid-cols-4">
-            {(
-              [
-                [HandHeart, "Genuinely handmade", "Tufted & carved by artisans"],
-                [Gem, "Premium wool", "NZ & Indian wool, bamboo silk"],
-                [Ruler, "Custom sizes", "Made to your dimensions"],
-                [Globe2, "Worldwide delivery", "Tracked express shipping"],
-              ] as const
-            ).map(([Icon, title, text]) => (
-              <div key={title} className="flex items-center gap-3">
-                <Icon className="size-5 shrink-0 text-brand" strokeWidth={1.5} />
-                <div className="leading-tight">
-                  <p className="text-sm font-medium">{title}</p>
-                  <p className="text-xs text-muted-foreground">{text}</p>
-                </div>
-              </div>
+        <section aria-label="Why TrueTuftedRugs" className="theme-deep group overflow-hidden border-y border-border">
+          <div className="flex w-max animate-marquee group-hover:[animation-play-state:paused]">
+            {[0, 1].map((copy) => (
+              <ul key={copy} className="flex shrink-0 items-center" aria-hidden={copy === 1 || undefined}>
+                {MARQUEE.map(([Icon, label]) => (
+                  <li key={label} className="flex items-center gap-3 px-10 py-5 text-sm font-semibold tracking-[0.2em] whitespace-nowrap uppercase sm:px-14">
+                    <Icon className="size-5 text-brand" strokeWidth={1.5} aria-hidden />
+                    {label}
+                  </li>
+                ))}
+              </ul>
             ))}
           </div>
         </section>
