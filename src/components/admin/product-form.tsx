@@ -3,6 +3,7 @@ import { saveProduct } from "@/app/actions/admin/products";
 import { ActionForm } from "@/components/admin/action-form";
 import { Field, Panel, inputCls, textareaCls } from "@/components/admin/ui";
 import { NewProductPhotos } from "@/components/admin/new-product-photos";
+import { NewProductSizes } from "@/components/admin/new-product-sizes";
 
 type ProductLike = {
   id: string; title: string; slug: string; sku: string; shortDescription: string | null; description: string; specifications: unknown;
@@ -50,13 +51,8 @@ export function ProductForm({
           )}
 
           {!product && (
-            <Panel title="Price & first size">
-              <p className="mb-4 text-xs text-muted-foreground">Prices are in the store base currency ({baseCurrency}). You can add more sizes after creating the product.</p>
-              <div className="grid gap-4 sm:grid-cols-3">
-                <Field label={`Price (${baseCurrency})`}><input name="price" inputMode="decimal" required className={inputCls} /></Field>
-                <Field label="Compare-at price" hint="Optional original price, shows as a sale."><input name="compareAtPrice" inputMode="decimal" className={inputCls} /></Field>
-                <Field label="Stock on hand" hint="Tracked for ready-to-ship rugs."><input name="stock" type="number" min={0} defaultValue={0} className={inputCls} /></Field>
-              </div>
+            <Panel title="Sizes & prices">
+              <NewProductSizes baseCurrency={baseCurrency} />
             </Panel>
           )}
 
@@ -69,7 +65,7 @@ export function ProductForm({
               <Field label="Style">
                 <select name="style" defaultValue={product?.style ?? ""} className={inputCls}><option value="">—</option>{RUG_STYLES.map((s) => <option key={s}>{s}</option>)}</select>
               </Field>
-              <Field label="Dimensions"><input name="dimensions" defaultValue={product?.dimensions ?? ""} className={inputCls} placeholder="e.g. 5 × 8 ft (152 × 244 cm)" /></Field>
+              <Field label="Size summary" hint="Optional. If blank, the product page lists all sizes."><input name="dimensions" defaultValue={product?.dimensions ?? ""} className={inputCls} placeholder="e.g. 3 × 5 ft to 9 × 12 ft" /></Field>
               <Field label="Pile height"><input name="pileHeight" defaultValue={product?.pileHeight ?? ""} className={inputCls} /></Field>
               <Field label="Backing"><input name="backing" defaultValue={product?.backing ?? ""} className={inputCls} /></Field>
               <Field label="Weight (kg, for shipping)"><input name="weightKg" inputMode="decimal" required defaultValue={product?.weightKg.toString() ?? "0"} className={inputCls} /></Field>

@@ -69,16 +69,67 @@ const productSchema = z.object({
   stock: f.optInt(0, 100000),
   // Only on create: photos uploaded on the "New product" page, as JSON (display order).
   images: z.string().max(40_000).optional(),
+  // Only on create: sizes & prices table, as JSON.
+  sizes: z.string().max(20_000).optional(),
 });
+
+const MONEY = /^\d{1,9}(\.\d{1,2})?$/;
+const newSizeInput = z.object({
+  size: z.string().trim().min(1, "Every row needs a size").max(60),
+  price: z.string().trim().regex(MONEY, "Enter prices like 120 or 120.50"),
+  compareAtPrice: z.string().trim().refine((v) => v === "" || MONEY.test(v), "Enter compare-at prices like 150 or 150.50"),
+  stock: z.string().trim().refine((v) => v === "" || /^\d{1,6}$/.test(v), "Stock must be a whole number"),
+});
+
+/** Validates the "Sizes & prices" table from the New product form. */
+function parseSizes(json: string | undefined): { ok: true; sizes: { size: string; price: string; compareAtPrice: string | null; stock: number }[] } | { ok: false; error: string } {
+  let raw: unknown;
+  try { raw = JSON.parse(json ?? "[]"); } catch { return { ok: false, error: "Add at least one size with a price." }; }
+  const parsed = z.array(newSizeInput).min(1, "Add at least one size with a price.").max(30, "A product can have up to 30 sizes.").safeParse(raw);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the sizes and prices." };
+  const seen = new Set<string>();
+  const sizes = [];
+  for (const r of parsed.data) {
+    const key = r.size.toLowerCase();
+    if (seen.has(key)) return { ok: false, error: `The size “${r.size}” is listed twice.` };
+    seen.add(key);
+    if (Number(r.price) <= 0) return { ok: false, error: `Enter a price for ${r.size}.` };
+    if (r.compareAtPrice && Number(r.compareAtPrice) <= Number(r.price)) return { ok: false, error: `Compare-at price for ${r.size} must be higher than its price.` };
+    sizes.push({ size: r.size, price: r.price, compareAtPrice: r.compareAtPrice || null, stock: r.stock ? Number(r.stock) : 0 });
+  }
+  return { ok: true, sizes };
+}
+
+/** Variant SKUs: PRODUCTSKU-5X8FT etc., unique within the product. */
+function variantSkus(productSku: string, sizes: string[]) {
+  const used = new Set<string>();
+  return sizes.map((s) => {
+    const base = `${productSku}-${slugify(s).toUpperCase().replace(/[^A-Z0-9]+/g, "") || "SIZE"}`.slice(0, 60);
+    let sku = base;
+    for (let i = 2; used.has(sku); i++) sku = `${base}-${i}`;
+    used.add(sku);
+    return sku;
+  });
+}
 
 export async function saveProduct(fd: FormData): Promise<ActionResult<{ id?: string; redirect?: string }>> {
   return guarded(async (user) => {
     const p = parseForm(productSchema, fd);
     if (!p.ok) return p.result;
     const d = p.data;
-    if (!d.id && !d.price) return { ok: false, error: "Enter a price for the first size/variant.", fieldErrors: { price: "Required" } };
-    if (d.compareAtPrice && d.price && Number(d.compareAtPrice) <= Number(d.price)) {
-      return { ok: false, error: "Compare-at price must be higher than the price.", fieldErrors: { compareAtPrice: "Must be higher than price" } };
+    let sizes: Extract<ReturnType<typeof parseSizes>, { ok: true }>["sizes"] = [];
+    if (!d.id) {
+      if (d.sizes !== undefined) {
+        const s = parseSizes(d.sizes);
+        if (!s.ok) return { ok: false, error: s.error };
+        sizes = s.sizes;
+      } else if (d.price) {
+        // Older single-price form submission.
+        if (d.compareAtPrice && Number(d.compareAtPrice) <= Number(d.price)) return { ok: false, error: "Compare-at price must be higher than the price." };
+        sizes = [{ size: d.dimensions ?? "Standard", price: d.price, compareAtPrice: d.compareAtPrice, stock: d.stock ?? 0 }];
+      } else {
+        return { ok: false, error: "Add at least one size with a price." };
+      }
     }
     let newImages: z.infer<typeof newImageInput>[] = [];
     if (!d.id && d.images) {
@@ -152,14 +203,18 @@ export async function saveProduct(fd: FormData): Promise<ActionResult<{ id?: str
             })),
           },
           variants: {
-            create: {
-              sku: `${d.sku.toUpperCase()}-STD`,
-              name: d.dimensions ?? "Standard",
-              size: d.dimensions,
-              price: d.price!,
-              compareAtPrice: d.compareAtPrice,
-              inventory: { create: { quantity: d.stock ?? 0, trackInventory: d.availability === "READY_TO_SHIP" } },
-            },
+            create: (() => {
+              const skus = variantSkus(d.sku.toUpperCase(), sizes.map((s) => s.size));
+              return sizes.map((s, i) => ({
+                sku: skus[i],
+                name: s.size,
+                size: s.size,
+                price: s.price,
+                compareAtPrice: s.compareAtPrice,
+                sortOrder: i,
+                inventory: { create: { quantity: s.stock, trackInventory: d.availability === "READY_TO_SHIP" } },
+              }));
+            })(),
           },
         },
       });
@@ -175,7 +230,7 @@ const variantSchema = z.object({
   productId: idSchema,
   variantId: f.optStr(64),
   name: f.str(120).pipe(z.string().min(1, "Name is required")),
-  sku: f.str(64).pipe(z.string().min(2).regex(/^[A-Za-z0-9._-]+$/, "Invalid SKU")),
+  sku: f.optStr(64).pipe(z.string().min(2).regex(/^[A-Za-z0-9._-]+$/, "Invalid SKU").nullable()),
   size: f.optStr(60),
   color: f.optStr(60),
   price: f.money(),
@@ -197,10 +252,18 @@ export async function saveVariant(fd: FormData) {
     if (!p.ok) return p.result;
     const d = p.data;
     if (d.compareAtPrice && Number(d.compareAtPrice) <= Number(d.price)) return { ok: false, error: "Compare-at price must be higher than the price." };
+    let sku = d.sku?.toUpperCase();
+    if (!sku) {
+      // Generate PRODUCTSKU-5X8FT, adding -2, -3… if taken.
+      const product = await db.product.findUniqueOrThrow({ where: { id: d.productId }, select: { sku: true } });
+      const [base] = variantSkus(product.sku, [d.size ?? d.name]);
+      sku = base;
+      for (let i = 2; await db.productVariant.findFirst({ where: { sku, ...(d.variantId && { id: { not: d.variantId } }) }, select: { id: true } }); i++) sku = `${base}-${i}`;
+    }
     const data = {
       name: d.name,
-      sku: d.sku.toUpperCase(),
-      size: d.size,
+      sku,
+      size: d.size ?? d.name,
       color: d.color,
       price: d.price,
       compareAtPrice: d.compareAtPrice,

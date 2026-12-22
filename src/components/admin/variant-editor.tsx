@@ -14,9 +14,9 @@ function VariantFields({ v, productId, baseCurrency }: { v?: Variant; productId:
       <input type="hidden" name="productId" value={productId} />
       {v && <input type="hidden" name="variantId" value={v.id} />}
       <div className="grid gap-3 sm:grid-cols-4">
-        <Field label="Name"><input name="name" required defaultValue={v?.name} placeholder="5 × 8 ft" className={inputCls} /></Field>
-        <Field label="SKU"><input name="sku" required defaultValue={v?.sku} className={inputCls} /></Field>
-        <Field label="Size"><input name="size" defaultValue={v?.size ?? ""} className={inputCls} /></Field>
+        <Field label="Size name (shown to customers)"><input name="name" required defaultValue={v?.name} placeholder="5 × 8 ft" className={inputCls} /></Field>
+        <Field label="SKU" hint={v ? undefined : "Leave blank to generate."}><input name="sku" required={Boolean(v)} defaultValue={v?.sku} className={inputCls} /></Field>
+        <Field label="Size for filters" hint="Defaults to the size name."><input name="size" defaultValue={v?.size ?? ""} className={inputCls} /></Field>
         <Field label="Colour"><input name="color" defaultValue={v?.color ?? ""} className={inputCls} /></Field>
         <Field label={`Price (${baseCurrency})`}><input name="price" required inputMode="decimal" defaultValue={v?.price.toString()} className={inputCls} /></Field>
         <Field label="Compare-at price"><input name="compareAtPrice" inputMode="decimal" defaultValue={v?.compareAtPrice?.toString() ?? ""} className={inputCls} /></Field>
@@ -48,16 +48,16 @@ export function VariantEditor({ productId, variants, baseCurrency }: { productId
             </span>
           </summary>
           <div className="border-t border-border p-4">
-            <ActionForm action={saveVariant} submitLabel="Save variant" footer={<ActionButton action={deleteVariant.bind(null, productId, v.id)} variant="ghost" confirmMessage="Delete this variant? (Variants with past orders are deactivated instead.)">Delete</ActionButton>}>
+            <ActionForm action={saveVariant} submitLabel="Save size" footer={<ActionButton action={deleteVariant.bind(null, productId, v.id)} variant="ghost" confirmMessage="Delete this variant? (Variants with past orders are deactivated instead.)">Delete</ActionButton>}>
               <VariantFields v={v} productId={productId} baseCurrency={baseCurrency} />
             </ActionForm>
           </div>
         </details>
       ))}
       <details className="rounded-md border border-dashed border-border">
-        <summary className="cursor-pointer px-4 py-3 text-sm font-medium">+ Add a size / variant</summary>
+        <summary className="cursor-pointer px-4 py-3 text-sm font-medium">+ Add another size with its own price</summary>
         <div className="border-t border-border p-4">
-          <ActionForm action={saveVariant} submitLabel="Add variant" resetOnSuccess>
+          <ActionForm action={saveVariant} submitLabel="Add size" resetOnSuccess>
             <VariantFields productId={productId} baseCurrency={baseCurrency} />
           </ActionForm>
         </div>
