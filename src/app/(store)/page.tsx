@@ -226,6 +226,26 @@ export default async function HomePage() {
         </section>
       )}
 
+      {/* Craft — values band */}
+      {show("showCraft") && (
+        <section className="container-page py-8 lg:py-10">
+          <div className="grid gap-8 rounded-md bg-secondary/70 p-8 sm:p-12 lg:grid-cols-2 lg:items-center">
+            <div>
+              <p className="mb-3 text-[11px] font-medium tracking-[0.2em] text-muted-foreground uppercase">Made slowly, by hand</p>
+              <h2 className="font-sans text-3xl leading-tight font-semibold tracking-tight sm:text-[2.1rem]">Every rug is tufted, carved and finished by skilled artisans.</h2>
+            </div>
+            <div>
+              <p className="text-[15px] leading-7 text-foreground/80">
+                Drawn full-scale on cloth, tufted yarn by yarn, sheared and hand-carved along every contour, then washed, inspected and hand-bound before it ships. No machines, no shortcuts.
+              </p>
+              <Link href="/craftsmanship" className="group mt-5 inline-flex items-center gap-1.5 text-sm font-medium hover:text-brand">
+                Read about our craft <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Ready to ship */}
       {readyToShip.length > 0 && (
         <section className="container-page py-20">
@@ -257,26 +277,6 @@ export default async function HomePage() {
         <section className="container-page py-20">
           <Heading eyebrow="Most loved" title="Best sellers" href="/shop?sort=best" />
           <ProductGrid items={card(bestSellers)} />
-        </section>
-      )}
-
-      {/* Craft — values band */}
-      {show("showCraft") && (
-        <section className="container-page py-6">
-          <div className="grid gap-8 rounded-md bg-secondary/70 p-8 sm:p-12 lg:grid-cols-2 lg:items-center">
-            <div>
-              <p className="mb-3 text-[11px] font-medium tracking-[0.2em] text-muted-foreground uppercase">Made slowly, by hand</p>
-              <h2 className="font-sans text-3xl leading-tight font-semibold tracking-tight sm:text-[2.1rem]">Every rug is tufted, carved and finished by skilled artisans.</h2>
-            </div>
-            <div>
-              <p className="text-[15px] leading-7 text-foreground/80">
-                Drawn full-scale on cloth, tufted yarn by yarn, sheared and hand-carved along every contour, then washed, inspected and hand-bound before it ships. No machines, no shortcuts.
-              </p>
-              <Link href="/craftsmanship" className="group mt-5 inline-flex items-center gap-1.5 text-sm font-medium hover:text-brand">
-                Read about our craft <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
-              </Link>
-            </div>
-          </div>
         </section>
       )}
 
