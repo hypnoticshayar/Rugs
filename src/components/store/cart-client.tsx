@@ -75,6 +75,15 @@ export function CouponForm({ view }: { view: QuoteView }) {
   const router = useRouter();
   const [code, setCode] = useState("");
   const [pending, start] = useTransition();
+  const apply = () => {
+    if (!code || pending) return;
+    start(async () => {
+      const res = await applyCoupon(code);
+      if (res.ok) { toast.success("Coupon applied"); setCode(""); }
+      else toast.error(res.error);
+      router.refresh();
+    });
+  };
   return (
     <div className="space-y-2">
       {view.coupon ? (
@@ -83,22 +92,19 @@ export function CouponForm({ view }: { view: QuoteView }) {
           <button type="button" aria-label="Remove coupon" onClick={() => start(async () => { await removeCoupon(); router.refresh(); })}><X className="size-3.5" /></button>
         </div>
       ) : (
-        <form
-          className="flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            start(async () => {
-              const res = await applyCoupon(code);
-              if (res.ok) { toast.success("Coupon applied"); setCode(""); }
-              else toast.error(res.error);
-              router.refresh();
-            });
-          }}
-        >
+        // Not a <form>: this sits inside the checkout form, and nested forms are invalid HTML.
+        <div className="flex gap-2">
           <label htmlFor="coupon" className="sr-only">Coupon code</label>
-          <input id="coupon" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Coupon code" className="h-10 flex-1 border border-input bg-card px-3 text-sm uppercase" />
-          <Button type="submit" variant="outline" className="h-10 rounded-none" disabled={pending || !code}>{pending ? <Loader2 className="animate-spin" /> : "Apply"}</Button>
-        </form>
+          <input
+            id="coupon"
+            value={code}
+            onChange={(e) => setCode(e.target.value.toUpperCase())}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); apply(); } }}
+            placeholder="Coupon code"
+            className="h-10 flex-1 border border-input bg-card px-3 text-sm uppercase"
+          />
+          <Button type="button" onClick={apply} variant="outline" className="h-10 rounded-none" disabled={pending || !code}>{pending ? <Loader2 className="animate-spin" /> : "Apply"}</Button>
+        </div>
       )}
       {view.couponMessage && <p className="text-xs text-destructive" role="alert">{view.couponCode}: {view.couponMessage}</p>}
     </div>
