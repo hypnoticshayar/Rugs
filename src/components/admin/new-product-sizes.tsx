@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { STANDARD_SIZES } from "@/lib/constants";
 import { Plus, Trash2 } from "lucide-react";
 // Same as inputCls in admin/ui (that module is server-only).
 const inputCls = "h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:border-ring";
 
 type Row = { key: number; size: string; price: string; compareAtPrice: string; stock: string };
 
-const COMMON_SIZES = ["2 × 3 ft", "3 × 5 ft", "4 × 6 ft", "5 × 7 ft", "5 × 8 ft", "6 × 9 ft", "8 × 10 ft", "9 × 12 ft", "2.5 × 8 ft runner", "5 ft round", "6 ft round", "8 ft round"];
+// Same labels the shop's size filter uses, so filters stay consistent.
+const COMMON_SIZES: readonly string[] = STANDARD_SIZES;
 
 let nextKey = 1;
 const blank = (size = ""): Row => ({ key: nextKey++, size, price: "", compareAtPrice: "", stock: "0" });
@@ -16,8 +18,9 @@ const blank = (size = ""): Row => ({ key: nextKey++, size, price: "", compareAtP
  * Sizes & prices for a product that doesn't exist yet. Each row becomes a size option
  * (variant) with its own price, optional compare-at price and stock; submitted as JSON.
  */
-export function NewProductSizes({ baseCurrency }: { baseCurrency: string }) {
+export function NewProductSizes({ baseCurrency, onChange }: { baseCurrency: string; onChange?: (rows: { size: string; price: string }[]) => void }) {
   const [rows, setRows] = useState<Row[]>(() => [blank()]);
+  useEffect(() => onChange?.(rows.map((r) => ({ size: r.size, price: r.price }))), [rows, onChange]);
   const update = (key: number, patch: Partial<Row>) => setRows((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const remove = (key: number) => setRows((prev) => (prev.length > 1 ? prev.filter((r) => r.key !== key) : prev));
   const used = new Set(rows.map((r) => r.size.trim().toLowerCase()));
@@ -62,7 +65,7 @@ export function NewProductSizes({ baseCurrency }: { baseCurrency: string }) {
             {rows.map((r, i) => (
               <tr key={r.key} className="align-top">
                 <td className="py-1.5">
-                  <input value={r.size} onChange={(e) => update(r.key, { size: e.target.value })} required maxLength={60} placeholder="e.g. 5 × 8 ft" aria-label={`Size ${i + 1}`} className={inputCls} />
+                  <input value={r.size} onChange={(e) => update(r.key, { size: e.target.value })} required maxLength={60} placeholder="e.g. 5x8 ft" aria-label={`Size ${i + 1}`} className={inputCls} />
                 </td>
                 <td className="py-1.5 pl-3">
                   <input value={r.price} onChange={(e) => update(r.key, { price: e.target.value })} required inputMode="decimal" pattern="\d{1,9}(\.\d{1,2})?" title="An amount like 120 or 120.50" placeholder="0.00" aria-label={`Price for size ${i + 1}`} className={inputCls} />

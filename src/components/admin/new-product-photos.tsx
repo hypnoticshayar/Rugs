@@ -12,12 +12,14 @@ type Pending = UploadedImage & { alt: string };
  * (order = display order, first = primary) is submitted with the form as JSON and saved
  * when the product is created.
  */
-export function NewProductPhotos() {
+export function NewProductPhotos({ onChange }: { onChange?: (count: number) => void } = {}) {
   const input = useRef<HTMLInputElement>(null);
   const guard = useRef<HTMLInputElement>(null);
   const [images, setImages] = useState<Pending[]>([]);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [dragging, setDragging] = useState(false);
+
+  useEffect(() => onChange?.(images.length), [images.length, onChange]);
 
   // Block "Create product" while photos are still uploading.
   useEffect(() => {
